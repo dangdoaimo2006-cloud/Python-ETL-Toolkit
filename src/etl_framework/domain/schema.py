@@ -24,6 +24,7 @@ class ColumnSchema:
     nullable: bool = True
     unique: bool = False
 
+    # Chuẩn hóa và kiểm tra đầu vào
     def __post_init__(self):
         self.data_type = DataType(self.data_type)
         if not isinstance(self.name, str) or not self.name.strip():
@@ -37,9 +38,12 @@ class SchemaDefinition:
     columns: list[ColumnSchema]
 
     def __post_init__(self):
+        # Chuyển sang ColumnSchema từ dict
         self.columns = [ColumnSchema(**c) if isinstance(c, dict) else c for c in self.columns]
+        # Mọi cột phải khai báo Schema
         if not all(isinstance(c, ColumnSchema) for c in self.columns):
             raise ConfigurationError("Mỗi cột cần name và data_type")
+        # Không cho phép schema rỗng hoặc có cột trùng tên
         if not self.columns or len({c.name for c in self.columns}) != len(self.columns):
             raise ConfigurationError("Schema rỗng hoặc có cột trùng tên")
 
@@ -48,10 +52,13 @@ class SchemaDefinition:
             if col.name not in df:
                 raise ValidationError(f"Thiếu cột {col.name}")
             seen = set()
+
+            # Tìm kiểu dữ liệu trong Python tương ứng với kiểu đã khai báo trong schema
             expected = {
                 DataType.STRING: str, DataType.INTEGER: int, DataType.FLOAT: float,
                 DataType.BOOLEAN: bool, DataType.DATETIME: datetime,
             }[col.data_type]
+            
             for i, value in enumerate(df[col.name], 1):
                 if value is None:
                     if not col.nullable:
