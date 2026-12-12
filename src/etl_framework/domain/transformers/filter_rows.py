@@ -13,16 +13,18 @@ COMPARISONS = {
     "GREATER_THAN": operator.gt, "GREATER_EQUAL": operator.ge,
     "LESS_THAN": operator.lt, "LESS_EQUAL": operator.le,
     "CONTAINS": operator.contains, "IN_LIST": lambda x, items: x in items,
-}
+} # Ánh xạ sang toán tử trong Python
 
 
 @dataclass
 class FilterRows(DataTransformer):
+    """Lọc các dòng theo điều kiện đặt ra"""
     column: str
     operator: FilterOperator
     value: Any = None
 
     def validate_config(self):
+        """Kiểm tra toán tử lọc và giá trị so sánh."""
         check_columns([self.column])
         self.operator = FilterOperator(self.operator)
         if self.operator not in ("IS_NULL", "NOT_NULL") and self.value is None:
@@ -31,6 +33,7 @@ class FilterRows(DataTransformer):
             raise ConfigurationError("IN_LIST cần một danh sách")
 
     def _matches(self, value):
+        """Xử lý logic các phép lọc"""
         if self.operator == "IS_NULL":
             return value is None
         if self.operator == "NOT_NULL":
@@ -38,6 +41,7 @@ class FilterRows(DataTransformer):
         return value is not None and COMPARISONS[self.operator](value, self.value)
 
     def transform(self, df, ctx):
+        """Giữ lại các dòng thỏa điều kiện lọc."""
         self.validate_config()
         rows = records(df, [self.column])
         return DataFrame([r for r in rows if self._matches(r[self.column])],

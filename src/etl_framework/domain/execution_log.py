@@ -10,6 +10,7 @@ _run_numbers = count(1) # Biến đếm mã định danh
 
 @dataclass
 class ExecutionLog:
+    """Lưu trạng thái, thời gian và lỗi của một lần chạy."""
     pipeline_id: str
     execution_id: str = field(default_factory=lambda: f"RUN{next(_run_numbers):04d}")
     status: ExecutionStatus = ExecutionStatus.RUNNING

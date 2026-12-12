@@ -10,21 +10,25 @@ from .common import check_path
 
 
 def quote(identifier: str) -> str:
+    """Đặt dấu nháy cho tên bảng hoặc tên cột SQLite."""
     return '"' + identifier.replace('"', '""') + '"'
 
 
 @dataclass(kw_only=True)
 class SQLiteSink(DataSink):
+    """Ghi kết quả pipeline vào bảng SQLite."""
     table_name: str
     if_exists: IfExistsStrategy = IfExistsStrategy.FAIL
 
     def validate_destination(self):
+        """Kiểm tra đường dẫn, tên bảng và chế độ ghi."""
         check_path(self.location)
         self.if_exists = IfExistsStrategy(self.if_exists)
         if not self.table_name.strip():
             raise ConfigurationError("Thiếu tên bảng SQLite")
 
     def write(self, df):
+        """Tạo, thay thế hoặc ghi thêm dữ liệu theo chế độ đã chọn."""
         self.validate_destination()
         table = quote(self.table_name)
         columns = ", ".join(quote(c) for c in df.columns)
@@ -33,6 +37,7 @@ class SQLiteSink(DataSink):
                 for row in df.itertuples(index=False, name=None))
         try:
             with closing(sqlite3.connect(self.location)) as db, db:
+                # Gộp việc tạo bảng và chèn dữ liệu trong cùng giao dịch.
                 db.execute("BEGIN")
                 if self.if_exists == IfExistsStrategy.REPLACE:
                     db.execute(f"DROP TABLE IF EXISTS {table}")

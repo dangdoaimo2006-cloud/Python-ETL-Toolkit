@@ -2,12 +2,14 @@ from enum import StrEnum
 
 
 class ExecutionStatus(StrEnum):
+    """Trạng thái khi ghi log"""
     RUNNING = "RUNNING"
     SUCCESS = "SUCCESS"
     FAILED = "FAILED"
 
 
 class DataType(StrEnum):
+    """Kiểu dữ liệu khi khai báo Schema"""
     STRING = "STRING"
     INTEGER = "INTEGER"
     FLOAT = "FLOAT"
@@ -16,6 +18,7 @@ class DataType(StrEnum):
 
 
 class FillStrategy(StrEnum):
+    """Chiến lược khi dùng FillMissingValues"""
     MEAN = "MEAN"
     MEDIAN = "MEDIAN"
     MODE = "MODE"
@@ -25,12 +28,14 @@ class FillStrategy(StrEnum):
 
 
 class KeepPolicy(StrEnum):
+    """Chiến lược khi dùng RemoveDuplicates"""
     FIRST = "FIRST"
     LAST = "LAST"
     NONE = "NONE"
 
 
 class FilterOperator(StrEnum):
+    """Chiến lược khi dùng FilterRows"""
     EQUALS = "EQUALS"
     NOT_EQUALS = "NOT_EQUALS"
     GREATER_THAN = "GREATER_THAN"
@@ -44,12 +49,14 @@ class FilterOperator(StrEnum):
 
 
 class NormalizeMethod(StrEnum):
+    """Chiến lược khi dùng NormalizeColumns"""
     MIN_MAX = "MIN_MAX"
     Z_SCORE = "Z_SCORE"
     LOG = "LOG"
 
 
 class AggregationType(StrEnum):
+    """Chiến lược khi dùng AggregateData"""
     SUM = "SUM"
     MEAN = "MEAN"
     COUNT = "COUNT"
@@ -59,6 +66,7 @@ class AggregationType(StrEnum):
 
 
 class MergeHow(StrEnum):
+    """Chiến lược khi dùng MergeData"""
     INNER = "INNER"
     LEFT = "LEFT"
     RIGHT = "RIGHT"
@@ -66,6 +74,7 @@ class MergeHow(StrEnum):
 
 
 class IfExistsStrategy(StrEnum):
-    FAIL = "FAIL"
-    REPLACE = "REPLACE"
-    APPEND = "APPEND"
+    """Chiến lược khi ghi kết quả vào bảng trong SQLite"""
+    FAIL = "FAIL"   # Báo lỗi và hủy thao tác ghi nếu bảng đã tồn tại
+    REPLACE = "REPLACE" # Drop bảng, tạo lại và ghi data mới
+    APPEND = "APPEND"   # Thêm data mới nối tiếp data đã có

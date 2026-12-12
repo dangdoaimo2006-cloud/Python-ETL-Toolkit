@@ -9,17 +9,20 @@ from src.etl_framework.domain.exceptions import SourceError
 
 @dataclass(kw_only=True)
 class CSVSource(DataSource):
+    """Đọc tệp CSV thành bảng dữ liệu."""
     delimiter: str = ","
     has_header: bool = True
     encoding: str = "utf-8-sig"
 
     def validate_connection(self):
+        """Kiểm tra tệp nguồn và tùy chọn định dạng CSV."""
         if not Path(self.location).is_file():
             raise SourceError(f"Không tìm thấy {self.location}")
         if len(self.delimiter) != 1 or not isinstance(self.has_header, bool):
             raise ConfigurationError("Kiểm tra delimiter và has_header")
 
     def _read_data(self):
+        """Xác định tên cột rồi đọc những dòng có đúng số trường."""
         with Path(self.location).open(encoding=self.encoding, newline="") as stream:
             reader = csv.reader(stream, delimiter=self.delimiter, strict=True)
             first = next(reader, [])
@@ -32,6 +35,7 @@ class CSVSource(DataSource):
             if not columns or not all(columns) or len(set(columns)) != len(columns):
                 raise SourceError("CSV thiếu tiêu đề hoặc có tên cột trùng, rỗng")
             rows = []
+            # Khi không có tiêu đề, dòng đầu vẫn là dữ liệu.
             if first and not self.has_header:
                 if len(first) != len(columns):
                     raise SourceError("CSV sai số cột tại dòng 1")
