@@ -1,0 +1,114 @@
+{
+  "primary_source_id": "SRC0001",
+  "source_configs": [
+    {
+      "id": "SRC0001",
+      "type": "CSVSource",
+      "params": {
+        "location": "data/input/orders.csv",
+        "schema": {
+          "columns": [
+            {
+              "name": "order_id",
+              "data_type": "INTEGER",
+              "nullable": false
+            },
+            {
+              "name": "customer_id",
+              "data_type": "STRING"
+            },
+            {
+              "name": "amount",
+              "data_type": "FLOAT"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "SRC0002",
+      "type": "JSONSource",
+      "params": {
+        "location": "data/input/customers.json"
+      }
+    }
+  ],
+  "transformer_configs": [
+    {
+      "id": "TRANS0001",
+      "type": "RemoveDuplicates",
+      "params": {
+        "subset": [
+          "order_id"
+        ]
+      }
+    },
+    {
+      "id": "TRANS0002",
+      "type": "FillMissingValues",
+      "params": {
+        "columns": [
+          "amount"
+        ],
+        "strategy": "CONSTANT",
+        "fill_value": 0
+      }
+    },
+    {
+      "id": "TRANS0003",
+      "type": "FilterRows",
+      "params": {
+        "column": "amount",
+        "operator": "GREATER_EQUAL",
+        "value": 0
+      }
+    },
+    {
+      "id": "TRANS0004",
+      "type": "MergeData",
+      "params": {
+        "right_source_id": "SRC0002",
+        "left_on": [
+          "customer_id"
+        ],
+        "right_on": [
+          "customer_id"
+        ]
+      }
+    },
+    {
+      "id": "TRANS0005",
+      "type": "AggregateData",
+      "params": {
+        "group_by": [
+          "city"
+        ],
+        "aggregations": {
+          "amount": "SUM"
+        }
+      }
+    }
+  ],
+  "sink_configs": [
+    {
+      "id": "SINK0001",
+      "type": "CSVSink",
+      "params": {
+        "location": "data/output/result.csv"
+      }
+    },
+    {
+      "id": "SINK0002",
+      "type": "SQLiteSink",
+      "params": {
+        "location": "data/output/result.db",
+        "table_name": "totals",
+        "if_exists": "REPLACE"
+      }
+    }
+  ],
+  "pipeline_id": "demo",
+  "name": "Doanh thu theo thành phố",
+  "created_at": "2026-12-09T00:00:00+00:00",
+  "updated_at": "2026-12-09T00:00:00+00:00"
+}
