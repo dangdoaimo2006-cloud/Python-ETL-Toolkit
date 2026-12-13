@@ -16,4 +16,3 @@ dist/
 !/data/pipelines/demo.json
 note.txt
 .diagram-tmp
-test.py
