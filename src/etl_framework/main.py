@@ -58,7 +58,7 @@ def main():
         preview = settings["preview_rows"]
         if type(preview) is not int or preview < 1:
             raise ValueError("preview_rows phải là số nguyên dương")
-        ui = ETLConsoleUI(build_service(repository), settings["default_config"], preview)
+        ui = ETLConsoleUI(build_service(repository), preview_rows=preview)
     except (OSError, ValueError, TypeError, KeyError) as exc:
         raise SystemExit(f"Kiểm tra config/settings.json và thư mục dữ liệu: {exc}") from exc
     ui.run()
