@@ -9,16 +9,20 @@ from .common import check_columns, records, mean, std
 
 @dataclass
 class NormalizeColumns(DataTransformer):
+    """Chuẩn hóa dữ liệu trên các cột được chọn"""
     columns: list[str]
     method: NormalizeMethod
 
     def validate_config(self):
+        """Kiểm tra cột và phương pháp chuẩn hóa."""
         check_columns(self.columns)
         self.method = NormalizeMethod(self.method)
 
     def transform(self, df, ctx):
+        """Chuẩn hóa các giá trị có dữ liệu trong những cột đã chọn."""
         self.validate_config()
         rows = records(df, self.columns)
+
         for col in self.columns:
             values = [r[col] for r in rows if r[col] is not None]
             if not values:
@@ -35,5 +39,5 @@ class NormalizeColumns(DataTransformer):
                     if self.method == "LOG":
                         row[col] = math.log(x)
                     else:
-                        row[col] = (x - offset) / scale if scale else 0.0
+                        row[col] = (x - offset) / scale if scale else 0.0   # Nếu scale = 0 thì giá trị chuẩn hóa bằng 0
         return DataFrame(rows, columns=df.columns, dtype=object)

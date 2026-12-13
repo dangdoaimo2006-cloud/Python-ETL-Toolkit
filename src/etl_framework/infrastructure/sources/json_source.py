@@ -9,11 +9,13 @@ from src.etl_framework.domain.exceptions import SourceError
 
 @dataclass(kw_only=True)
 class JSONSource(DataSource):
+    """Đọc dữ liệu từ tệp JSON hoặc JSON Lines."""
     orient: str = "records"
     lines: bool = False
     encoding: str = "utf-8-sig"
 
     def validate_connection(self):
+        """Kiểm tra tệp nguồn và cách tổ chức dữ liệu JSON."""
         if not Path(self.location).is_file():
             raise SourceError(f"Không tìm thấy {self.location}")
         if self.orient not in ("records", "columns", "index", "split"):
@@ -22,6 +24,7 @@ class JSONSource(DataSource):
             raise ConfigurationError("JSON Lines yêu cầu orient=records")
 
     def _read_data(self):
+        """Đưa cấu trúc JSON đã chọn về DataFrame."""
         with Path(self.location).open(encoding=self.encoding) as stream:
             data = [json.loads(s) for s in stream if s.strip()] if self.lines else json.load(stream)
         if self.orient == "index":

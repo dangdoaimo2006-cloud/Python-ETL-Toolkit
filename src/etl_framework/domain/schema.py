@@ -41,6 +41,7 @@ class SchemaDefinition:
 
     def __post_init__(self):
         # Chuyển sang ColumnSchema từ dict
+        """Chuẩn hóa cấu hình các cột và kiểm tra tên trùng."""
         self.columns = [ColumnSchema(**c) if isinstance(c, dict) else c for c in self.columns]
         # Mọi cột phải khai báo Schema
         if not all(isinstance(c, ColumnSchema) for c in self.columns):
