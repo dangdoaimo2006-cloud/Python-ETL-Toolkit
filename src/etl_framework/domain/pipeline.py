@@ -13,6 +13,7 @@ from src.etl_framework.domain.transformers import MergeData
 
 @dataclass
 class ETLPipeline:
+    """Pipeline tự động hóa quy trình ETL"""
     pipeline_id: str
     name: str
     description: str | None = None
@@ -24,8 +25,10 @@ class ETLPipeline:
     sinks: list[DataSink] = field(default_factory=list)
 
     def _validate_structure(self):
+        """Kiểm tra cấu trúc của source, transformer, sink và kiểm tra logic"""
         if self.primary_source_id not in self.sources or not self.sinks:
             raise ConfigurationError("Pipeline cần nguồn chính và đích")
+        
         for step in self.transformers:
             step.validate_config()
             if isinstance(step, MergeData):
@@ -33,6 +36,7 @@ class ETLPipeline:
                     raise ConfigurationError(f"Nguồn phụ không hợp lệ: {step.right_source_id}")
 
     def validate(self):
+        """Kiểm tra sự hợp lệ của Pipeline"""
         self._validate_structure()
         for source in self.sources.values():
             source.validate_connection()
@@ -40,10 +44,14 @@ class ETLPipeline:
             sink.validate_destination()
 
     def execute(self, ctx: PipelineContext) -> DataFrame:
+        """Đọc các nguồn, biến đổi dữ liệu chính rồi ghi ra các đích."""
         self.validate()
-        frames = {key: source.read() for key, source in self.sources.items()}
+
+        frames = {key: source.read() for key, source in self.sources.items()}   # Chuyển các nguồn thành các DataFrame
         df = frames.pop(self.primary_source_id)
+        # Giữ các nguồn phụ trong context để bước nối bảng có thể dùng.
         ctx.extra_dfs = frames
+        
         for step in self.transformers:
             try:
                 df = step.transform(df, ctx)
