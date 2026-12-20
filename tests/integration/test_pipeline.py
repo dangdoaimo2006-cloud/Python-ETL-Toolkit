@@ -34,6 +34,25 @@ class PipelineTests(unittest.TestCase):
         self.config.sink_configs[1].params["location"] = str(self.db)
         self.service.configure_pipeline(self.key, self.config)
 
+    def test_cancel_at_review(self):
+        """Hủy sau khi xem lại vẫn dùng được cấu hình cũ."""
+        self.check_wizard(str(self.csv), "2", "Đã hủy cấu hình.")
+
+    def test_invalid_wizard_destination(self):
+        """Đích trùng nguồn phải bị từ chối trước khi thay pipeline."""
+        self.check_wizard("tests/fixtures/orders.csv", "1", "Đích ghi trùng")
+
+    def check_wizard(self, target, choice, expected):
+        """Chạy từ menu chính và kiểm tra pipeline trong phiên sau khi quay lại."""
+        ui = ETLConsoleUI(self.service)
+        ui.active[self.key] = "Demo"
+        answers = ["2", "1", "1", "tests/fixtures/orders.csv", "", "", "", "",
+                   "", "", "1", target, "", "", "", "", choice, "0"]
+        with patch("builtins.input", side_effect=answers), patch("builtins.print") as output:
+            ui.run()
+        self.assertTrue(any(expected in str(call) for call in output.call_args_list))
+        self.assertEqual(len(self.service.execute_pipeline(self.key)), 2)
+
     def test_end_to_end(self):
         """Kiểm tra chạy pipeline hoàn chỉnh từ đầu tới cuối"""
         df = self.service.execute_pipeline(self.key)
@@ -111,23 +130,35 @@ class PipelineTests(unittest.TestCase):
     def test_console(self):
         """Kiểm tra luồng tải, chạy và xem nhật ký qua console"""
         self.service.save_pipeline(self.key)
-        answers = ["4", self.key, "7", self.key, "8", self.key, "0"]
+        answers = ["7", "4", "99", "1", "7", self.key.lower(), "8", "1", "6", "", "0"]
         with patch("builtins.input", side_effect=answers), patch("builtins.print"):
             ETLConsoleUI(build_service(self.root / "repo")).run()
         self.assertTrue(self.csv.exists())
+        self.assertEqual(self.service.list_pipelines()[0].pipeline_id, self.key)
 
     def test_console_manual_setup(self):
-        """Kiểm tra nhập cấu hình từng bước bằng dấu + trên console"""
-        answers = ["+", "1", '{"location":"data/input/orders.csv"}', "", "",
-                   "1", json.dumps({"location": str(self.csv)}), ""]
+        """Kiểm tra nhập cấu hình từng bước trên console"""
+        answers = [
+            "1", "tests/fixtures/orders.csv", "", "", "", "y",
+            "3", "3", "", "", "",
+            "3", "3", "4", "abc", "100", "",
+            "1", str(self.csv), "", "", "", "", "1",
+        ]
         ui = ETLConsoleUI(self.service)
         ui.active[self.key] = "Demo"
         with patch("builtins.input", side_effect=answers), patch("builtins.print"):
             config = ui.read_pipeline_config(self.key)
-        self.service.configure_pipeline(self.key, config)
         self.assertEqual(config.source_configs[0].id, "SRC0001")
         self.assertEqual(config.sink_configs[0].id, "SINK0001")
-        self.assertEqual(len(self.service.execute_pipeline(self.key)), 5)
+        self.assertEqual(list(self.service.execute_pipeline(self.key)["amount"]), [120])
+
+    def test_console_cancel_configuration(self):
+        """Quay lại từ màn hình cấu hình và giữ pipeline đang dùng."""
+        ui = ETLConsoleUI(self.service)
+        ui.active[self.key] = "Demo"
+        with patch("builtins.input", side_effect=["1", "/huy"]), patch("builtins.print"):
+            ui._handle("2", self.key)
+        self.assertEqual(len(self.service.execute_pipeline(self.key)), 2)
 
     def test_short_ids_after_restart(self):
         """Kiểm tra cấp mã ngắn PIPE/RUN không bị trùng sau khi khởi động lại"""

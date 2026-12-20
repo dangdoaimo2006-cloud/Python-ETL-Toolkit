@@ -1,4 +1,7 @@
+import json
+from pathlib import Path
 from src.etl_framework.application.etl_service import ETLService
+from src.etl_framework.domain.config import PipelineConfig
 from src.etl_framework.domain.exceptions import ETLError
 
 from .pipeline_wizard import PipelineWizard
@@ -6,7 +9,8 @@ from .pipeline_wizard import PipelineWizard
 
 class ETLConsoleUI:
     """Giao diện dòng lệnh tương tác với hệ thống ETL"""
-    def __init__(self, service: ETLService, preview_rows=10):
+    def __init__(self, service: ETLService, default_config="data/pipelines/demo.json", preview_rows=10):
+        self.default_config = default_config
         self.preview_rows = preview_rows
         self.service = service
         # Lưu danh sách mã và tên pipeline đang mở để hiển thị gợi ý cho người dùng
@@ -48,12 +52,20 @@ class ETLConsoleUI:
             self.show_error("Hãy chọn pipeline có trong danh sách.")
 
     def read_pipeline_config(self, pipeline_id):
-        """Nhập cấu hình mới và áp dụng khi người dùng xác nhận."""
-        wizard = PipelineWizard(pipeline_id, self.active[pipeline_id])
-        config = wizard.run()
-        if config is not None:
-            self.service.configure_pipeline(pipeline_id, config)
-        return config
+        """Đọc cấu hình pipeline từ tệp JSON hoặc nhập từng thành phần"""
+        print("Nhập + để cấu hình từng bước hoặc nhập đường dẫn tệp JSON.")
+        print(f"Enter dùng cấu hình mẫu ({self.default_config}). Nhập 0 để quay lại.")
+        path = input("Cách cấu hình: ").strip().strip('"')
+        if path == "0":
+            return None
+        if path == "+":
+            return PipelineWizard(pipeline_id, self.active[pipeline_id]).run()
+        # Đọc tệp JSON và gắn lại mã, tên theo bản nháp đang chọn
+        data = json.loads(Path(path or self.default_config).read_text(encoding="utf-8-sig"))
+        if not isinstance(data, dict):
+            raise ValueError("Cấu hình phải là đối tượng JSON")
+        data.update(pipeline_id=pipeline_id, name=self.active[pipeline_id])
+        return PipelineConfig.from_dict(data)
 
     def show_pipelines(self, items):
         """In danh sách pipeline trong kho"""
@@ -116,6 +128,7 @@ class ETLConsoleUI:
             if config is None:
                 print("Đã hủy cấu hình.")
                 return
+            self.service.configure_pipeline(key, config)
             print("Đã áp dụng cấu hình.")
         elif choice == "3":
             self.service.save_pipeline(key)
