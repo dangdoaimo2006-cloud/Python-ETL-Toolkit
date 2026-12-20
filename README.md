@@ -7,9 +7,14 @@ Framework ETL chạy trên console, hỗ trợ nhiều nguồn, chuỗi biến �
 Dùng Python 3.11 trở lên. Mở PowerShell tại thư mục gốc dự án.
 
 ```powershell
-py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe main.py
+python main.py
+```
+
+Nếu Python hiện tại đã có pandas, bạn có thể chạy ngay bằng lệnh trên. Nếu gặp `ModuleNotFoundError: No module named 'pandas'`, cài thư viện cho đúng Python đang chạy chương trình.
+
+```powershell
+python -m pip install -r requirements.txt
+python main.py
 ```
 
 ## Bản Windows và dữ liệu mẫu
@@ -18,8 +23,8 @@ Giải nén toàn bộ ETL_Framework_Windows.zip vào thư mục có quyền ghi
 
 ## Chạy ví dụ
 
-1. Chọn **1**, nhập tên pipeline và ghi lại mã được cấp, ví dụ `PIPE0001`.
-2. Chọn **2**, nhập mã. Nhấn Enter để dùng [cấu hình mẫu](data/pipelines/demo.json). Hoặc nhập `+` để thêm từng thành phần bằng số thứ tự và đối tượng JSON chứa tham số.
+1. Chọn **4** để tải pipeline đã lưu.
+2. Nhập mã `demo` hoặc chọn số thứ tự của cấu hình mẫu.
 3. Chọn **7**, nhập mã. Chương trình loại đơn trùng, điền số tiền thiếu bằng 0, loại số tiền âm, nối khách hàng theo mã và cộng theo thành phố.
 4. Kiểm tra `data/output/result.csv` và bảng `totals` trong `data/output/result.db`. Kết quả gồm Hà Nội 120 và Huế 80. Mỗi lần chạy mẫu sẽ thay nội dung CSV và thay bảng totals.
 5. Chọn **8** để xem nhật ký. Chọn **3** để lưu cấu hình. Sau khi khởi động lại, chọn **5** để xem kho, **4** để tải vào phiên rồi **7** để chạy. Chọn **6** để xóa có xác nhận.
@@ -28,7 +33,11 @@ Giải nén toàn bộ ETL_Framework_Windows.zip vào thư mục có quyền ghi
 
 ## Cấu hình
 
-Tệp nhập từ console dùng mã và tên của bản nháp đang chọn. Console cấp mã tự động theo từng pipeline, ví dụ `SRC0001`, `TRANS0001`, `SINK0001`. Khi nhập JSON, có thể bỏ trường `id` để chương trình tự điền. Mã đã khai báo được giữ lại. Mỗi lần chạy có mã dạng `RUN0001` trong phiên. Mỗi thành phần có `id`, `type`, `params`. Mã phải duy nhất trong từng nhóm. Một nguồn tự trở thành nguồn chính. Nếu có nhiều nguồn, chỉ định `primary_source_id`. Các nguồn còn lại nằm trong `PipelineContext.extra_dfs` của lần chạy.
+Ở màn hình chọn pipeline, nhập số thứ tự hoặc mã hiển thị trong danh sách. Nhấn Enter để quay lại menu chính.
+
+Chọn **1** để tạo pipeline hoặc **4** để tải pipeline đã lưu. Chọn **2**, chọn pipeline rồi nhập `+` để mở `PipelineWizard` (hoặc nhập đường dẫn JSON; nhập `0` để quay lại). Chọn loại nguồn, bộ biến đổi và đích bằng số. Console hỏi từng tham số và hiển thị giá trị mặc định trong ngoặc vuông. Với CSV, console đọc dòng đầu để gợi ý tên cột. Nếu chưa có gợi ý, nhập trực tiếp tên cột. Ở câu hỏi chọn nhiều cột, có thể nhập số thứ tự hoặc tên, cách nhau bằng dấu phẩy. Nhập xong, xem lại cấu hình rồi chọn **1** để áp dụng, **2–4** để sửa từng nhóm hoặc **5** để hủy. Áp dụng thành công sẽ thay toàn bộ cấu hình trong phiên. Chọn **3** để lưu vào kho.
+
+Console cấp mã tự động theo từng pipeline, ví dụ `SRC0001`, `TRANS0001`, `SINK0001`. Trong tệp cấu hình JSON, có thể bỏ trường `id` để chương trình tự điền. Mã đã khai báo được giữ lại. Mỗi lần chạy có mã dạng `RUN0001` trong phiên. Mỗi thành phần có `id`, `type`, `params`. Mã phải duy nhất trong từng nhóm. Một nguồn tự trở thành nguồn chính. Nếu có nhiều nguồn, chỉ định `primary_source_id`. Các nguồn còn lại nằm trong `PipelineContext.extra_dfs` của lần chạy.
 
 | Thành phần | Tham số |
 | --- | --- |
@@ -66,25 +75,29 @@ Theo PEP 8, dùng PascalCase cho lớp, tiền tố I cho interface, snake_case 
 ## Kiểm thử
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest discover -v
+python -m unittest discover -s tests -t . -v
 ```
+
+Để chạy riêng một file, mở file đó và chọn Run Python File hoặc chạy `python tests/unit/test_files.py` từ thư mục gốc.
 
 Các kiểm thử tạo thư mục tạm riêng, không ghi vào kho hoặc đầu ra ví dụ của người dùng.
 
 ## Thư mục và thiết lập
 
 - src/etl_framework chứa mã nguồn bốn tầng. main.py ở thư mục gốc khởi động chương trình.
-- config/settings.json đặt pipeline_dir (kho), output_dir (thư mục tạo khi mở chương trình), default_config (mẫu khi nhấn Enter) và preview_rows (số dòng xem trước). Mỗi sink vẫn ghi theo location của chính nó.
+- config/settings.json đặt pipeline_dir (kho), output_dir (thư mục tạo khi mở chương trình), và preview_rows (số dòng xem trước). Mỗi sink vẫn ghi theo location của chính nó.
 - data/input chứa nguồn mẫu. data/pipelines chứa cấu hình lưu. data/output nhận kết quả. Giữ demo.json nếu dùng làm mẫu mặc định.
 - tests/unit và tests/integration sử dụng dữ liệu cố định ở tests/fixtures. Xem [kịch bản demo](docs/demo.md).
 
-## Tạo bản phát hành trên Windows
+## Đóng gói trên Windows
 
-Chạy từ thư mục gốc với môi trường ảo đã tạo ở trên.
+Cài Python 3.11 trở lên và mở PowerShell tại thư mục gốc. Cài PyInstaller rồi chạy script đóng gói:
 
-~~~powershell
-.\.venv\Scripts\python.exe -m pip install -r packaging/requirements.txt
-.\.venv\Scripts\python.exe packaging/build.py
-~~~
+```powershell
+python -m pip install -r packaging/requirements.txt
+python packaging/build.py
+```
 
-PyInstaller tạo dist/ETLFramework.exe. Script tạo dist/ETL_Framework_Windows.zip kèm README, settings, hai tệp nguồn mẫu, demo.json và thư mục output trống. Kiểm tra nội dung các tệp mẫu trước khi phát hành. Các pipeline khác và kết quả chạy không được đưa vào ZIP.
+Script dùng `packaging/etl_framework.spec`, tạo `dist/ETLFramework.exe` và `dist/ETL_Framework_Windows.zip`. ZIP gồm EXE, cấu hình, dữ liệu mẫu và pipeline `demo`; không đưa kết quả chạy hoặc pipeline cá nhân vào gói. Khi phát hành, giải nén ZIP vào thư mục có quyền ghi.
+
+Kiểm tra bằng cách mở `ETLFramework.exe`, chọn **4**, chọn `demo`, rồi chọn **7**. Kiểm tra `data/output/result.csv` và `data/output/result.db`. Máy thử không cần cài Python.

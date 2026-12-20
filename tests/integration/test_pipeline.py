@@ -36,7 +36,7 @@ class PipelineTests(unittest.TestCase):
 
     def test_cancel_at_review(self):
         """Hủy sau khi xem lại vẫn dùng được cấu hình cũ."""
-        self.check_wizard(str(self.csv), "2", "Đã hủy cấu hình.")
+        self.check_wizard(str(self.csv), "5", "Đã hủy cấu hình.")
 
     def test_invalid_wizard_destination(self):
         """Đích trùng nguồn phải bị từ chối trước khi thay pipeline."""
@@ -46,7 +46,7 @@ class PipelineTests(unittest.TestCase):
         """Chạy từ menu chính và kiểm tra pipeline trong phiên sau khi quay lại."""
         ui = ETLConsoleUI(self.service)
         ui.active[self.key] = "Demo"
-        answers = ["2", "1", "1", "tests/fixtures/orders.csv", "", "", "", "",
+        answers = ["2", "1", "+", "1", "tests/fixtures/orders.csv", "", "", "", "",
                    "", "", "1", target, "", "", "", "", choice, "0"]
         with patch("builtins.input", side_effect=answers), patch("builtins.print") as output:
             ui.run()
@@ -139,15 +139,16 @@ class PipelineTests(unittest.TestCase):
     def test_console_manual_setup(self):
         """Kiểm tra nhập cấu hình từng bước trên console"""
         answers = [
-            "1", "tests/fixtures/orders.csv", "", "", "", "y",
+            "+", "1", "tests/fixtures/orders.csv", "", "", "", "y",
             "3", "3", "", "", "",
-            "3", "3", "4", "abc", "100", "",
+            "3", "3", "3", "100", "",
             "1", str(self.csv), "", "", "", "", "1",
         ]
         ui = ETLConsoleUI(self.service)
         ui.active[self.key] = "Demo"
         with patch("builtins.input", side_effect=answers), patch("builtins.print"):
             config = ui.read_pipeline_config(self.key)
+        self.service.configure_pipeline(self.key, config)
         self.assertEqual(config.source_configs[0].id, "SRC0001")
         self.assertEqual(config.sink_configs[0].id, "SINK0001")
         self.assertEqual(list(self.service.execute_pipeline(self.key)["amount"]), [120])
@@ -156,7 +157,7 @@ class PipelineTests(unittest.TestCase):
         """Quay lại từ màn hình cấu hình và giữ pipeline đang dùng."""
         ui = ETLConsoleUI(self.service)
         ui.active[self.key] = "Demo"
-        with patch("builtins.input", side_effect=["1", "/huy"]), patch("builtins.print"):
+        with patch("builtins.input", side_effect=["0"]), patch("builtins.print"):
             ui._handle("2", self.key)
         self.assertEqual(len(self.service.execute_pipeline(self.key)), 2)
 
