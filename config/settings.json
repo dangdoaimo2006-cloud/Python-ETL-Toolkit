@@ -1,6 +1,5 @@
 {
   "pipeline_dir": "data/pipelines",
   "output_dir": "data/output",
-  "default_config": "data/pipelines/demo.json",
   "preview_rows": 10
 }

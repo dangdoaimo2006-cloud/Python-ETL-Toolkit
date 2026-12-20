@@ -47,6 +47,12 @@ def build_service(storage_path=None) -> ETLService:
 
 def main():
     """Đọc cấu hình khởi động và mở giao diện console"""
+    # Windows máy khác có thể dùng code page cp1252/cp437, không mã hóa được
+    # nhãn tiếng Việt của giao diện. UTF-8 giữ được nội dung và errors=replace
+    # vẫn cho phép chương trình chạy trên terminal cũ.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     # Tệp dữ liệu nằm cạnh chương trình, kể cả khi chạy từ shortcut.
     base = app_directory()
     os.chdir(base)
